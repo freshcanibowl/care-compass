@@ -411,6 +411,7 @@ function togglePhase() {
     state.phase = 'day';
     state.phaseTimer = DAY_LEN;
     showBanner('🌞 天亮了 — 继续收集与建造', '#fff3b0');
+    if (window.CloudSave) CloudSave.backup(state); // 云端备份：存活一夜
     // clear surviving zombies at dawn
     state.zombies.forEach(function (z) { z.hp = 0; });
   }
@@ -603,6 +604,7 @@ function rescueCamp() {
   state.food -= RESCUE_COST;
   state.campRescued = true;
   showBanner('🏕️ 营地救援成功！新园区解锁！', '#a0ffb0');
+  if (window.CloudSave) CloudSave.backup(state); // 云端备份：园区扩张
   // unlock expansion zone: new trees & crates there
   [[34, 74], [-34, 74], [0, 82], [22, 88], [-22, 88]].forEach(function (s) { state.trees.push(makeTree(s[0], s[1])); });
   [[12, 70], [-12, 70], [0, 92]].forEach(function (s) { state.crates.push(makeCrate(s[0], s[1])); });

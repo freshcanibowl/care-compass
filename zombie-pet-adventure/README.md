@@ -22,6 +22,11 @@ python -m http.server 8130
 
 Day (60s): gather & build → Night (40s): zombies swarm from the map edge and chew walls; anything that breaks through hunts the owner. Survive as many nights as you can.
 
+## Backups
+
+- **Vercel**: https://zombie-pet-adventure.vercel.app/game/ (same build, static hosting backup)
+- **Supabase**: cloud saves in table `game_saves` (project `yebtylydasvutwakplpb`, RLS-protected anon policies). The game auto-backs-up wood/food/night/HP/camp status at each survived night and camp rescue (`game/cloudsave.js`, config in `game/config.js`).
+
 ## Dev / testing
 
 `game/index.html?autotest=1` runs a scripted headless-friendly verification of the whole loop (fetch → build → siege → combat) and prints JSON results to `#autotest-out` and `window.__game.testResults`.
