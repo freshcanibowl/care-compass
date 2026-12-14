@@ -10,3 +10,7 @@ www/
 node_modules/
 
 server.log
+corween-*.webm
+demo/f*.png
+demo/w1*.png
+demo/v1.png
