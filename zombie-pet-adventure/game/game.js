@@ -855,7 +855,7 @@ if (location.search.indexOf('autotest') >= 0) {
 }
 
 // exposed for headless testing
-window.__game = { state: state, zombies: zombiePool, dogMarker: dogMarker, dogState: dogState, keys: keys, sendDog: sendDog, click: handlePointerDown, buildWall: buildWall, ownerAttack: ownerAttack, rescueCamp: rescueCamp, step: function (s) { for (var i = 0; i < s * 60; i++) step(1 / 60); } };
+window.__game = { state: state, zombies: zombiePool, dogMarker: dogMarker, dogState: dogState, keys: keys, sendDog: sendDog, click: handlePointerDown, buildWall: buildWall, ownerAttack: ownerAttack, rescueCamp: rescueCamp, helipadVisible: function () { return helipad.visible; }, step: function (s) { for (var i = 0; i < s * 60; i++) step(1 / 60); } };
 
 // autotest results attach after __game exists
 if (typeof results !== 'undefined') window.__game.testResults = results;
