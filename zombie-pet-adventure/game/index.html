@@ -21,10 +21,14 @@
   #dogbtns{bottom:110px;left:12px;display:flex;flex-direction:column;gap:8px}
   .dbtn{font-size:22px;width:54px;height:54px;border-radius:14px;border:none;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;touch-action:manipulation}
   .dbtn:active{background:rgba(255,255,255,.3)}
-  #gameover{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;z-index:10}
-  #gameover h1{font-size:46px;margin:0 0 10px}
-  #gameover p{font-size:22px}
-  #restart{margin-top:18px;font-size:20px;padding:10px 32px;border-radius:12px;border:none;background:#e74c3c;color:#fff;cursor:pointer}
+  #gameover{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;color:#fff;z-index:10;overflow-y:auto}
+  .receipt{background:#f8f5ec;color:#1e293b;border-radius:4px;padding:26px 30px;width:340px;max-width:92vw;font-family:"Courier New",monospace;box-shadow:0 8px 30px rgba(0,0,0,.5);animation:printout .45s ease-out}
+  @keyframes printout{from{transform:translateY(-80px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .receipt h1{font-size:28px;margin:0 0 8px;text-align:center}
+  .receipt hr{border:none;border-top:2px dashed #1e293b;margin:10px 0}
+  .rrow{display:flex;justify-content:space-between;font-size:16px;padding:3px 0}
+  .rline{font-size:13px;text-align:center;color:#475569;margin:6px 0}
+  #restart{margin-top:16px;width:100%;font-size:20px;padding:10px;border-radius:10px;border:none;background:#e74c3c;color:#fff;cursor:pointer}
   #webglfail{position:fixed;inset:0;color:#fff;display:none;align-items:center;justify-content:center;font-size:18px;text-align:center;padding:20px}
 </style>
 </head>
@@ -43,7 +47,7 @@
   <button class="dbtn" id="btnWood" title="派狗狗捡木头">🪵</button>
   <button class="dbtn" id="btnFood" title="派狗狗捡食物">🍖</button>
 </div>
-<div id="gameover"><h1>💀 末日降临</h1><p id="survived">你坚持了 1 个夜晚</p><button id="restart">再来一次</button></div>
+<div id="gameover"></div>
 <div id="webglfail">你的浏览器不支持 WebGL，无法运行游戏。</div>
 <script src="three.min.js"></script>
 <script src="config.js"></script>

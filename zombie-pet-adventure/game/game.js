@@ -31,7 +31,7 @@ function freshState() {
   return {
     wood: 0, food: 0, night: 0, phase: 'day', phaseTimer: DAY_LEN,
     ownerHp: 100, gameOver: false,
-    campRescued: false,
+    campRescued: false, kills: 0, woodGathered: 0, foodGathered: 0,
     walls: [], zombies: [], trees: [], crates: []
   };
 }
@@ -119,6 +119,21 @@ scene.add(campPad);
 var expGround = new THREE.Mesh(new THREE.PlaneGeometry(120, 40), new THREE.MeshLambertMaterial({ color: 0x8fbc6a }));
 expGround.rotation.x = -Math.PI / 2; expGround.position.set(0, 0.01, 92);
 scene.add(expGround);
+
+// ---------- helipad extraction zone (deepest north; unlocked when camp rescued) ----------
+var helipadPos = new THREE.Vector3(0, 0, 96);
+var helipad = new THREE.Mesh(new THREE.CircleGeometry(5, 20), new THREE.MeshLambertMaterial({ color: 0x2e7d55 }));
+helipad.rotation.x = -Math.PI / 2; helipad.position.set(0, 0.03, 96);
+helipad.visible = false;
+scene.add(helipad);
+var heliH = new THREE.Group();
+var padH1 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 4.5), new THREE.MeshLambertMaterial({ color: 0xf5f5dc }));
+padH1.position.y = 0.08;
+var padH2 = padH1.clone(); padH2.rotation.y = Math.PI / 2;
+heliH.add(padH1, padH2);
+heliH.position.set(0, 0.05, 96);
+heliH.visible = false;
+scene.add(heliH);
 
 // ---------- owner (蓝卫衣程序员男主: messy dark hair, blue hoodie, black tee, dark jeans, sneakers) ----------
 function makeOwner() {
@@ -281,12 +296,12 @@ function stepDog(dt) {
       if (dogState.targetTree >= 0 && state.trees[dogState.targetTree] && state.trees[dogState.targetTree].alive) {
         var t = state.trees[dogState.targetTree];
         t.alive = false; t.group.visible = false; t.respawn = 20;
-        state.wood += 3; popRes('wood');
+        state.wood += 3; state.woodGathered += 3; popRes('wood');
         dogState.targetTree = -1; dogState.mode = 'follow';
       } else if (dogState.targetCrate >= 0 && state.crates[dogState.targetCrate] && state.crates[dogState.targetCrate].alive) {
         var c = state.crates[dogState.targetCrate];
         c.alive = false; c.mesh.visible = false; c.respawn = 25;
-        state.food += 3; popRes('food');
+        state.food += 3; state.foodGathered += 3; popRes('food');
         dogState.targetCrate = -1; dogState.mode = 'follow';
       }
     }
@@ -492,7 +507,7 @@ function nearestBuiltWall(pos) {
 
 function killZombie(z) {
   z.active = false; z.hp = 0; z.group.visible = false;
-  state.food += ZOMBIE_TIERS[z.tier].reward; // tiered kill reward
+  state.kills += 1; state.food += ZOMBIE_TIERS[z.tier].reward; // tiered kill reward
   if (z.tier === 3) showBanner('🏆 死神领主被击倒！+' + ZOMBIE_TIERS[3].reward + ' 🍖', '#ffd97a');
   popRes('food');
 }
@@ -584,8 +599,40 @@ function stepDogCombat(dt) {
 // ---------- game over ----------
 function endGame() {
   state.gameOver = true;
-  survivedEl.textContent = '你坚持了 ' + state.night + ' 个夜晚';
-  gameoverEl.style.display = 'flex';
+  showReceipt(false);
+}
+
+// ---------- thermal receipt (撤离胜利 / 阵亡结算) ----------
+function memeEpitaph(victory) {
+  if (victory) return state.kills > 15
+    ? '撤离成功！这位铲屎官杀疯了，' + state.kills + ' 只丧尸倒在了人与宠物的铁壁之前。'
+    : '撤离成功！带着狗狗和 ' + state.woodGathered + ' 块木头，铲屎官安全登上直升机。';
+  return state.campRescued
+    ? '死因：救完营地太贪心，想多搬两个罐头被尸潮围了。狗狗已先行撤离。'
+    : '死因：家园防线告破，主人倒在了第 ' + state.night + ' 夜的月光下。狗狗守在旁边不肯走。';
+}
+function showReceipt(victory) {
+  state.gameOver = true;
+  var el = document.getElementById('gameover');
+  var title = victory ? '🚁 撤离成功！' : '💀 末日降临';
+  el.innerHTML =
+    '<div class="receipt">' +
+    '<h1>' + title + '</h1>' +
+    '<div class="rline">' + new Date().toLocaleDateString('zh-CN') + ' · PAW & SURVIVE 便利店</div>' +
+    '<hr>' +
+    '<div class="rrow"><span>存活夜数</span><span>第 ' + state.night + ' 夜</span></div>' +
+    '<div class="rrow"><span>击杀丧尸</span><span>' + state.kills + ' 只</span></div>' +
+    '<div class="rrow"><span>收集木头</span><span>' + state.woodGathered + ' 🪵</span></div>' +
+    '<div class="rrow"><span>收集食物</span><span>' + state.foodGathered + ' 🍖</span></div>' +
+    '<div class="rrow"><span>营地救援</span><span>' + (state.campRescued ? '✅ 完成' : '—') + '</span></div>' +
+    '<div class="rrow"><span>主人 HP</span><span>' + Math.max(0, Math.round(state.ownerHp)) + '</span></div>' +
+    '<hr><div class="rline">“' + memeEpitaph(victory) + '”</div>' +
+    '<div class="rline">谢谢惠顾 · 狗狗是最好的搭档 🐾</div>' +
+    '<button id="restart">再来一次</button>' +
+    '</div>';
+  el.style.display = 'flex';
+  document.getElementById('restart').addEventListener('click', function () { location.reload(); });
+  if (window.CloudSave) CloudSave.backup(state);
 }
 document.getElementById('btnWood').addEventListener('click', function () { sendDog('tree'); });
 document.getElementById('btnFood').addEventListener('click', function () { sendDog('crate'); });
@@ -596,6 +643,11 @@ document.getElementById('restart').addEventListener('click', function () {
 // ---------- phase timer ----------
 function stepPhase(dt) {
   if (state.gameOver) return;
+  // extraction: owner standing on unlocked helipad = victory
+  if (state.campRescued && helipad.visible && owner.position.distanceTo(helipadPos) < 5.2) {
+    showReceipt(true);
+    return;
+  }
   state.phaseTimer -= dt;
   if (state.phaseTimer <= 0) togglePhase();
   // ambient transition while night approaches (last 10s of day, first 5s of night)
@@ -638,6 +690,10 @@ function rescueCamp() {
   var fire = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.4, 6), new THREE.MeshLambertMaterial({ color: 0xff7733 }));
   fire.position.set(0, 0.7, 52);
   scene.add(fire);
+  // unlock extraction helipad at the far north
+  helipad.visible = true;
+  heliH.visible = true;
+  showBanner('🚁 直升机撤离坪已解锁 — 走到最北端即可撤离！', '#a0d6ff');
 }
 
 // camera follow
@@ -656,7 +712,6 @@ var banner = document.getElementById('banner');
 var hpfill = document.getElementById('hpfill');
 var hplabel = document.getElementById('hplabel');
 var gameoverEl = document.getElementById('gameover');
-var survivedEl = document.getElementById('survived');
 
 function updateHUD() {
   woodChip.textContent = '🪵 木头 ' + state.wood;
