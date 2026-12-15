@@ -1,4 +1,4 @@
-# Checklist — "四高一肾" POC build
+# Checklist — Care Compass POC build
 
 status: approved
 mode: fast (autonomous goal session; hands-on checks documented inline)

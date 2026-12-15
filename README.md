@@ -1,4 +1,7 @@
-# 四高一肾 · 智能护航 (Smart Care Companion) — POC
+# Care Compass · 智能护航 (ケア・コンパス) — POC
+
+> **Care Compass** — three-tap chronic care for elderly "four highs + one kidney" patients.
+
 
 An ultra-low-friction chronic-care app prototype for elderly "four highs + one kidney" patients
 (T2DM · hypertension · hyperlipidemia · CKD) and their family caregivers, optimized for the

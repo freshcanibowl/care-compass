@@ -1,4 +1,4 @@
-# Scope — "四高一肾" Smart Care Companion App
+# Scope — Care Compass · 智能护航 ("四高一肾" chronic-care app)
 
 status: approved
 source: derived verbatim from the user's goal specification (sections 一–五); nothing invented.

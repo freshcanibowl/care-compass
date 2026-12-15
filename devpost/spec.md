@@ -1,4 +1,4 @@
-# Spec — "四高一肾" POC (single-file HTML prototype)
+# Spec — Care Compass POC (single-file HTML prototype)
 
 status: approved
 source: derived from the user's goal specification + prior Wireframe Spec v1.0 and UI Design System v1.0 (traffic-light palette, type scale).

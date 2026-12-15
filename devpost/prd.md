@@ -1,4 +1,4 @@
-# PRD — "四高一肾" Smart Care Companion App (POC)
+# PRD — Care Compass · 智能护航 ("四高一肾" chronic-care app, POC)
 
 status: approved
 source: derived verbatim from the user's goal specification.
