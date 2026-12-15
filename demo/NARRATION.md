@@ -3,7 +3,7 @@
 Use with demo/record-demo.sh. Read each line during the matching step, or record voice-over afterwards.
 
 **[Opening — login screen visible]**
-"四高一肾 Smart Care Companion — a chronic-care app for elderly diabetes, kidney, blood-pressure and cholesterol patients. Audited against Vercel's Web Interface Guidelines. All AI results in this demo are simulated."
+"Care Compass — three-tap chronic care for elderly patients living with the four highs and one kidney: diabetes, blood pressure, cholesterol, and kidney disease. Audited against Vercel's Web Interface Guidelines. All AI results in this demo are simulated."
 
 **[Step 1 — Login]**
 "One tap to log in as the patient."
@@ -27,4 +27,4 @@ Use with demo/record-demo.sh. Read each line during the matching step, or record
 "Three languages for Malaysian families — Chinese, English, Bahasa Melayu — one tap. Everything you saw works offline."
 
 **[Closing]**
-"Built as a proof of concept. github.com/freshcanibowl/siguoyishen-poc"
+"Built as a proof of concept. github.com/freshcanibowl/care-compass"
