@@ -227,6 +227,48 @@ function makeDog() {
 var dog = makeDog();
 var dogAngle = 0;
 
+// ---------- orange cat (Degen Cat · 混沌刺客): joins after camp rescue ----------
+function makeCat() {
+  var g = new THREE.Group();
+  var orange = new THREE.MeshLambertMaterial({ color: 0xe8963c });
+  var orangeDark = new THREE.MeshLambertMaterial({ color: 0xc97e2a });
+  var body = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), orange);
+  body.position.y = 0.62;
+  body.scale.set(1.35, 1, 0.9);
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), orange);
+  head.position.set(0.52, 0.92, 0);
+  var muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), orangeDark);
+  muzzle.position.set(0.76, 0.85, 0);
+  var nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), new THREE.MeshLambertMaterial({ color: 0x8a4a3a }));
+  nose.position.set(0.84, 0.87, 0);
+  // pointed cat ears (triangles)
+  var earGeo = new THREE.ConeGeometry(0.09, 0.2, 4);
+  var earL = new THREE.Mesh(earGeo, orangeDark); earL.position.set(0.44, 1.16, 0.12);
+  var earR = earL.clone(); earR.position.z = -0.12;
+  // straight-up cat tail
+  var tail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.7, 6), orange);
+  tail.position.set(-0.62, 0.95, 0);
+  tail.rotation.z = 0.9;
+  // tiny assassin scarf (暗红刺客围巾)
+  var scarf = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 6, 12), new THREE.MeshLambertMaterial({ color: 0x8a2b2b }));
+  scarf.position.set(0.4, 0.68, 0);
+  scarf.rotation.y = Math.PI / 2;
+  // legs
+  var legGeo = new THREE.CylinderGeometry(0.07, 0.06, 0.34, 5);
+  var legFL = new THREE.Mesh(legGeo, orangeDark); legFL.position.set(0.28, 0.18, 0.14);
+  var legFR = legFL.clone(); legFR.position.z = -0.14;
+  var legBL = legFL.clone(); legBL.position.x = -0.36;
+  var legBR = legBL.clone(); legBR.position.z = -0.14;
+  g.add(body, head, muzzle, nose, earL, earR, tail, scarf, legFL, legFR, legBL, legBR);
+  g.userData.tail = tail;
+  g.visible = false; // hidden until camp rescue
+  scene.add(g);
+  return g;
+}
+var cat = makeCat();
+var catAngle = 0;
+var catState = { active: false }; // joins the team after camp rescue
+
 // floating marker above the dog's current fetch target
 var dogMarker = new THREE.Mesh(
   new THREE.ConeGeometry(0.4, 0.8, 4),
@@ -587,10 +629,57 @@ canvas.addEventListener('pointerdown', function (ev) {
 // note: dog auto-defends in stepDog
 
 function stepDogCombat(dt) {
-  // dog attacks zombies near owner
+  // pom (front guard): attacks zombies near owner
   zombiePool.forEach(function (z) {
     if (z.active && z.group.position.distanceTo(owner.position) < 3.0) {
       z.hp -= 10 * dt * 3;
+      if (z.hp <= 0) killZombie(z);
+    }
+  });
+}
+
+// cat movement: flank slot (right side of nearest zombie) in combat, follow at owner's right side otherwise
+function stepCat(dt) {
+  if (!catState.active) return;
+  var speed = 12;
+  var tp = null;
+  // find nearest active zombie within 14 units
+  var nearestZ = null, bd = 1e9;
+  zombiePool.forEach(function (z) {
+    if (!z.active) return;
+    var d = z.group.position.distanceToSquared(owner.position);
+    if (d < bd && d < 196) { bd = d; nearestZ = z; }
+  });
+  if (nearestZ) {
+    // flank: zombie pos + right-of-approach vector, 1.6 units off the side
+    var toZ = nearestZ.group.position.clone().sub(owner.position); toZ.y = 0;
+    var fwd = toZ.lengthSq() > 0.01 ? toZ.normalize() : new THREE.Vector3(0, 0, 1);
+    var right = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    tp = nearestZ.group.position.clone().add(right.multiplyScalar(1.6)).sub(fwd.clone().multiplyScalar(0.5));
+    tp.y = 0;
+    cat.rotation.y = Math.atan2(nearestZ.group.position.x - cat.position.x, nearestZ.group.position.z - cat.position.z);
+  } else {
+    // follow owner's right flank
+    tp = owner.position.clone().sub(new THREE.Vector3(Math.cos(ownerAngle), 0, -Math.sin(ownerAngle)).multiplyScalar(1.8));
+    tp.y = 0;
+  }
+  var dir = tp.clone().sub(cat.position); dir.y = 0;
+  var dist = dir.length();
+  if (dist > 0.4) {
+    dir.normalize().multiplyScalar(Math.min(speed * dt, dist));
+    cat.position.add(dir);
+    if (!nearestZ) catAngle = Math.atan2(dir.x, dir.z);
+    cat.rotation.y = nearestZ ? cat.rotation.y : catAngle;
+  }
+  if (cat.userData.tail) cat.userData.tail.rotation.x = Math.sin(elapsed * 10) * 0.3;
+}
+
+function stepCatCombat(dt) {
+  if (!catState.active) return;
+  // cat (assassin): higher single-target DPS from the flank
+  zombiePool.forEach(function (z) {
+    if (z.active && z.group.position.distanceTo(cat.position) < 2.2) {
+      z.hp -= 16 * dt * 3;
       if (z.hp <= 0) killZombie(z);
     }
   });
@@ -692,7 +781,10 @@ function rescueCamp() {
   if (state.food < RESCUE_COST) { showBanner('🍖 食物不足 (' + state.food + '/' + RESCUE_COST + ')', '#ffb0b0'); return; }
   state.food -= RESCUE_COST;
   state.campRescued = true;
-  showBanner('🏕️ 营地救援成功！新园区解锁！', '#a0ffb0');
+  showBanner('🏕️ 营地救援成功！新园区解锁！橘猫加入队伍！🐱', '#a0ffb0');
+  catState.active = true;
+  cat.visible = true;
+  cat.position.set(owner.position.x + 1.5, 0, owner.position.z + 1);
   if (window.CloudSave) CloudSave.backup(state); // 云端备份：园区扩张
   // unlock expansion zone: new trees & crates there
   [[34, 74], [-34, 74], [0, 82], [22, 88], [-22, 88]].forEach(function (s) { state.trees.push(makeTree(s[0], s[1])); });
@@ -771,6 +863,8 @@ function step(dt) {
   stepPhase(dt);
   stepZombies(dt);
   stepDogCombat(dt);
+  stepCat(dt);
+  stepCatCombat(dt);
   // campfire heal aura after rescue
   if (state.campRescued && owner.position.distanceTo(campPos) < 8 && state.ownerHp < 100) {
     state.ownerHp = Math.min(100, state.ownerHp + dt * 2);
@@ -866,7 +960,7 @@ if (location.search.indexOf('autotest') >= 0) {
 }
 
 // exposed for headless testing
-window.__game = { state: state, zombies: zombiePool, dogMarker: dogMarker, dogState: dogState, keys: keys, sendDog: sendDog, click: handlePointerDown, buildWall: buildWall, ownerAttack: ownerAttack, rescueCamp: rescueCamp, helipadVisible: function () { return helipad.visible; }, step: function (s) { for (var i = 0; i < s * 60; i++) step(1 / 60); } };
+window.__game = { state: state, zombies: zombiePool, dogMarker: dogMarker, dogState: dogState, keys: keys, sendDog: sendDog, click: handlePointerDown, buildWall: buildWall, ownerAttack: ownerAttack, rescueCamp: rescueCamp, helipadVisible: function () { return helipad.visible; }, catActive: function () { return catState.active; }, catPos: function () { return cat.position; }, step: function (s) { for (var i = 0; i < s * 60; i++) step(1 / 60); } };
 
 // autotest results attach after __game exists
 if (typeof results !== 'undefined') window.__game.testResults = results;
