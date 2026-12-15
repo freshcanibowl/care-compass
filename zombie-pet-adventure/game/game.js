@@ -643,10 +643,21 @@ document.getElementById('restart').addEventListener('click', function () {
 // ---------- phase timer ----------
 function stepPhase(dt) {
   if (state.gameOver) return;
-  // extraction: owner standing on unlocked helipad = victory
+  // extraction: owner standing on unlocked helipad; needs 20 food of supplies to take off
+  var EXTRACT_COST = 20;
   if (state.campRescued && helipad.visible && owner.position.distanceTo(helipadPos) < 5.2) {
-    showReceipt(true);
-    return;
+    if (state.food >= EXTRACT_COST) {
+      state.food -= EXTRACT_COST; // supplies loaded onto the chopper
+      showReceipt(true);
+      return;
+    } else if (state.phaseTimer > 1) { // throttle hint to ~1/sec via timer decay
+      state.phaseTimer -= dt * 0; // no phase change; just show hint below
+      if (!state._extractHintCd || state._extractHintCd <= 0) {
+        state._extractHintCd = 2;
+        showBanner('🚁 补给不足！带够 ' + EXTRACT_COST + ' 🍖 才能起飞（现有 ' + state.food + '）', '#ffd97a');
+      }
+      state._extractHintCd -= dt;
+    }
   }
   state.phaseTimer -= dt;
   if (state.phaseTimer <= 0) togglePhase();
