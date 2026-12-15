@@ -419,6 +419,12 @@ function togglePhase() {
 
 // ---------- zombies ----------
 var ZOMBIE_MAX = 24;
+// zombie tiers (对应设定): 1=FUD毒液社畜(绿), 2=Gas防毒面具爆破兵(橙黄), 3=Rug Pull死神领主Boss(紫黑大只)
+var ZOMBIE_TIERS = {
+  1: { hp: 30, speed: 1.9, color: 0x6fae4e, scale: 1.0, dmg: 8,  reward: 1, name: 'FUD社畜' },
+  2: { hp: 60, speed: 1.6, color: 0xd89a2b, scale: 1.15, dmg: 14, reward: 3, name: '防毒面具兵' },
+  3: { hp: 160, speed: 1.3, color: 0x5a3a8a, scale: 1.5, dmg: 22, reward: 10, name: '死神领主' }
+};
 function makeZombie() {
   var g = new THREE.Group();
   var mat = new THREE.MeshLambertMaterial({ color: 0x6fae4e });
@@ -429,10 +435,17 @@ function makeZombie() {
   var armL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.0, 0.25), mat);
   armL.position.set(-0.55, 1.5, 0.3); armL.rotation.x = -1.2;
   var armR = armL.clone(); armR.position.x = 0.55;
-  g.add(body, head, armL, armR);
+  // tier accessories (toggled on spawn)
+  var gasmask = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshLambertMaterial({ color: 0x3a3a3a }));
+  gasmask.position.set(0, 2.12, 0.28);
+  var scythe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.8, 0.1), new THREE.MeshLambertMaterial({ color: 0x22222a }));
+  scythe.position.set(0.8, 1.6, 0.1); scythe.rotation.z = 0.35;
+  g.add(body, head, armL, armR, gasmask, scythe);
+  g.userData.gasmask = gasmask;
+  g.userData.scythe = scythe;
   g.visible = false;
   scene.add(g);
-  return { group: g, mat: mat, hp: 0, active: false, target: null, speed: 2.2, wob: Math.random() * 10, attackCd: 0 };
+  return { group: g, mat: mat, hp: 0, active: false, target: null, speed: 2.2, wob: Math.random() * 10, attackCd: 0, tier: 1, maxScale: 1 };
 }
 var zombiePool = [];
 for (var zi = 0; zi < ZOMBIE_MAX; zi++) zombiePool.push(makeZombie());
@@ -440,16 +453,28 @@ for (var zi = 0; zi < ZOMBIE_MAX; zi++) zombiePool.push(makeZombie());
 function spawnWave(night) {
   var count = Math.min(4 + night * 2, ZOMBIE_MAX);
   var spawned = 0;
+  // boss on every 3rd night
+  var bossNight = night > 0 && night % 3 === 0;
   for (var i = 0; i < zombiePool.length && spawned < count; i++) {
     var z = zombiePool[i];
     if (z.active) continue;
     var a = Math.random() * Math.PI * 2;
     z.group.position.set(Math.cos(a) * 45, 0, Math.sin(a) * 45);
-    z.hp = 30 + night * 5;
+    // tier roll: tier2 appears from night 2, tier3 boss every 3rd night
+    var tier = 1;
+    if (bossNight && spawned === 0) tier = 3;
+    else if (night >= 2 && Math.random() < 0.25) tier = 2;
+    var T = ZOMBIE_TIERS[tier];
+    z.tier = tier;
+    z.hp = T.hp + Math.floor(night * 4 * tier * 0.5);
     z.active = true;
     z.group.visible = true;
-    z.speed = 1.8 + Math.random() * 1.2;
-    z.mat.color.setHex(0x6fae4e);
+    z.speed = T.speed;
+    z.mat.color.setHex(T.color);
+    z.group.scale.setScalar(T.scale);
+    z.group.userData.gasmask.visible = (tier >= 2);
+    z.group.userData.scythe.visible = (tier === 3);
+    if (tier === 3) showBanner('☠️ 死神领主现身！', '#d0a0ff');
     z.target = null;
     spawned++;
   }
@@ -467,7 +492,8 @@ function nearestBuiltWall(pos) {
 
 function killZombie(z) {
   z.active = false; z.hp = 0; z.group.visible = false;
-  state.food += 1; // kill reward
+  state.food += ZOMBIE_TIERS[z.tier].reward; // tiered kill reward
+  if (z.tier === 3) showBanner('🏆 死神领主被击倒！+' + ZOMBIE_TIERS[3].reward + ' 🍖', '#ffd97a');
   popRes('food');
 }
 
@@ -498,7 +524,7 @@ function stepZombies(dt) {
       if (z.attackCd <= 0) {
         z.attackCd = 1.0;
         if (z.target === 'owner') {
-          state.ownerHp -= 8;
+          state.ownerHp -= ZOMBIE_TIERS[z.tier].dmg;
           z.mat.color.setHex(0xffffff);
           if (state.ownerHp <= 0 && !state.gameOver) endGame();
         } else {
@@ -685,6 +711,24 @@ function step(dt) {
   }
   updateCamera();
   updateHUD();
+}
+
+// ---------- cloud save restore (resumes last progress if exists) ----------
+if (window.CloudSave && !location.search.includes('fresh=1')) {
+  CloudSave.load().then(function (row) {
+    if (!row || state.gameOver) return;
+    if (row.night > 0 || row.wood > 0 || row.food > 0) {
+      state.wood = row.wood;
+      state.food = row.food;
+      state.night = row.night;
+      state.ownerHp = Math.max(20, row.owner_hp); // restore with a floor so you don't wake up at 1 HP
+      state.phase = 'day'; state.phaseTimer = DAY_LEN; // always resume at dawn
+      if (row.camp_rescued && !state.campRescued) rescueCamp();
+      if (row.night > 0) setNight(0);
+      showBanner('☁️ 已恢复云端存档（第 ' + row.night + ' 夜后）', '#9ad6ff');
+      updateHUD();
+    }
+  });
 }
 
 animate();
