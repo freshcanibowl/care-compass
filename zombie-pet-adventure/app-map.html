@@ -42,6 +42,18 @@ code{background:#f4f4f4;padding:1px 5px;border-radius:4px}
 <h2>关键状态</h2>
 <p><code>state</code>（wood/food/night/phase/ownerHp/campRescued/walls/zombies）· <code>dogState</code>（follow/toTree/toCrate/chew）· 僵尸用 <code>zombiePool</code> 对象池（24 个，复用不新建）。</p>
 
+<h2>进阶系统（slice 6-9）</h2>
+<table>
+<tr><th>系统</th><th>代码位置</th></tr>
+<tr><td>三级僵尸 + Boss</td><td><code>ZOMBIE_TIERS</code> / <code>spawnWave()</code>（每 3 夜死神领主）</td></tr>
+<tr><td>双宠阵型</td><td><code>stepCat()</code>（橘猫侧翼）+ <code>stepDogCombat()</code>（博美护主）</td></tr>
+<tr><td>撤离结局</td><td><code>stepPhase()</code> 撤离坪判定（20🍖 门槛）→ <code>showReceipt()</code> 热敏小票</td></tr>
+<tr><td>云端存档</td><td><code>game/cloudsave.js</code>（Supabase REST，夜间/救援自动备份）+ 开档恢复</td></tr>
+</table>
+
+<h2>多平台入口</h2>
+<p>GitHub Pages：<code>freshcanibowl.github.io/care-compass/zombie-pet-adventure/game/</code> · Vercel：<code>zombie-pet-adventure.vercel.app/game/</code></p>
+
 <h2>验证入口</h2>
 <p><code>/game/index.html?autotest=1</code> — 同步跑完 fetch→build→siege→combat 并把 JSON 写到页面 <code>#autotest-out</code>。</p>
 </body>
