@@ -10,6 +10,11 @@ python -m http.server 8130
 # open http://localhost:8130/game/index.html
 ```
 
+## Play online
+
+- GitHub Pages: https://freshcanibowl.github.io/care-compass/zombie-pet-adventure/game/index.html
+- Vercel mirror: https://zombie-pet-adventure.vercel.app/game/
+
 ## Controls
 
 - **WASD** — move the owner
