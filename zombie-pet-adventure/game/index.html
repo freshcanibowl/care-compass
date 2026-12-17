@@ -49,9 +49,20 @@
 </div>
 <div id="gameover"></div>
 <div id="webglfail">你的浏览器不支持 WebGL，无法运行游戏。</div>
+<script>
+// visible error trap — shows init failures on-screen instead of a silent black screen
+window.__errTrap = '';
+window.onerror = function (msg, src, line) {
+  var t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:4px;left:4px;right:4px;color:#ff8888;font:11px monospace;z-index:99;background:rgba(0,0,0,.7);padding:4px';
+  t.textContent = 'ERR: ' + msg + ' @' + (src||'').split('/').pop() + ':' + line;
+  document.body.appendChild(t);
+  return false;
+};
+</script>
 <script src="three.min.js"></script>
 <script src="config.js"></script>
 <script src="cloudsave.js"></script>
-<script src="game.js?v=13"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>

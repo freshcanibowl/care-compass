@@ -725,8 +725,8 @@ function showReceipt(victory) {
 }
 document.getElementById('btnWood').addEventListener('click', function () { sendDog('tree'); });
 document.getElementById('btnFood').addEventListener('click', function () { sendDog('crate'); });
-document.getElementById('restart').addEventListener('click', function () {
-  location.reload();
+document.addEventListener('click', function (e) {
+  if (e.target && e.target.id === 'restart') location.reload(); // restart button is created dynamically inside the receipt
 });
 
 // ---------- phase timer ----------
