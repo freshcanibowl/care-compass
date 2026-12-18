@@ -136,51 +136,108 @@ heliH.visible = false;
 scene.add(heliH);
 
 // ---------- owner (蓝卫衣程序员男主: messy dark hair, blue hoodie, black tee, dark jeans, sneakers) ----------
-function makeOwner() {
+// ---------- owner (末日战术装男主/女主, 按三视图: 战术背心+背包+背枪+护膝军靴) ----------
+function makeOwner(sex) {
   var g = new THREE.Group();
-  var hoodie = new THREE.MeshLambertMaterial({ color: 0x5b8bc4 });  // muted blue hoodie
-  var dark = new THREE.MeshLambertMaterial({ color: 0x2e3238 });    // jeans / boots
+  var fatigues = new THREE.MeshLambertMaterial({ color: 0x5a5748 });   // olive-grey combat pants
+  var vestM = new THREE.MeshLambertMaterial({ color: 0x4a4638 });      // tactical vest
+  var packM = new THREE.MeshLambertMaterial({ color: 0x57503f });      // backpack
   var skin = new THREE.MeshLambertMaterial({ color: 0xe8b88f });
-  var hairM = new THREE.MeshLambertMaterial({ color: 0x241a12 });   // messy dark brown
-  // legs (jeans) + sneakers
-  var legL = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.85, 6), dark);
-  legL.position.set(-0.18, 0.55, 0);
+  var bootM = new THREE.MeshLambertMaterial({ color: 0x2c2820 });      // combat boots
+  var hairM = new THREE.MeshLambertMaterial({ color: 0x241a12 });
+  var female = sex === 'f';
+  var skinTone = female ? 0xeab892 : 0xe0a882;
+  var shirtM = female
+    ? new THREE.MeshLambertMaterial({ color: 0x3c382e })               // 女主: 黑色短上衣+肩甲
+    : new THREE.MeshLambertMaterial({ color: 0x494539 });              // 男主: 卷袖战术衬衫
+  var hairColor = female ? 0x1d1410 : 0x2e2117;
+  var hairM2 = new THREE.MeshLambertMaterial({ color: hairColor });
+  // legs (combat pants) + knee pads + boots
+  var legL = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.8, 6), fatigues);
+  legL.position.set(-0.18, 0.62, 0);
   var legR = legL.clone(); legR.position.x = 0.18;
-  var shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.4), new THREE.MeshLambertMaterial({ color: 0xd8d4cc }));
-  shoeL.position.set(-0.18, 0.09, 0.06);
-  var shoeR = shoeL.clone(); shoeR.position.x = 0.18;
-  // hoodie torso: main body + hood bump on back
-  var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 0.95, 8), hoodie);
-  torso.position.y = 1.45;
-  var hood = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), hoodie);
-  hood.position.set(0, 1.78, -0.22);
-  hood.scale.set(1, 0.7, 0.7);
-  // black tee strip at waist
-  var tee = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.37, 0.18, 8), new THREE.MeshLambertMaterial({ color: 0x17181c }));
-  tee.position.y = 1.02;
-  // arms (hoodie sleeves) slightly A-pose
-  var armL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.72, 6), hoodie);
-  armL.position.set(-0.48, 1.42, 0);
+  var kneeGeo = new THREE.SphereGeometry(0.13, 8, 6);
+  var kneeL = new THREE.Mesh(kneeGeo, vestM); kneeL.position.set(-0.18, 0.52, 0.08); kneeL.scale.set(1, 0.8, 0.7);
+  var kneeR = kneeL.clone(); kneeR.position.x = 0.18;
+  var bootL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.36), bootM);
+  bootL.position.set(-0.18, 0.13, 0.04);
+  var bootR = bootL.clone(); bootR.position.x = 0.18;
+  // torso: shirt + tactical vest + belt pouches
+  var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.36, 0.9, 8), shirtM);
+  torso.position.y = 1.5;
+  var vest = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.34, 0.55, 8), vestM);
+  vest.position.y = 1.62;
+  var belt = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.12, 8), vestM);
+  belt.position.y = 1.06;
+  var pouchL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.1), packM);
+  pouchL.position.set(-0.24, 0.96, 0.28);
+  var pouchR = pouchL.clone(); pouchR.position.x = 0.24;
+  // backpack + rifle slung across the back
+  var pack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.5, 0.24), packM);
+  pack.position.set(0, 1.62, -0.3);
+  var rifle = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.1, 0.12), new THREE.MeshLambertMaterial({ color: 0x1e1e22 }));
+  rifle.position.set(-0.16, 1.7, -0.42);
+  rifle.rotation.z = 0.55;
+  var rifleStock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.1), new THREE.MeshLambertMaterial({ color: 0x33333a }));
+  rifleStock.position.set(-0.34, 2.06, -0.42);
+  rifleStock.rotation.z = 0.55;
+  // arms: female bare with armwraps, male rolled sleeves
+  var armSkin = new THREE.MeshLambertMaterial({ color: skinTone });
+  var armL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.62, 6), female ? armSkin : shirtM);
+  armL.position.set(-0.46, 1.44, 0);
   armL.rotation.z = 0.18;
   var armR = armL.clone(); armR.position.x = 0.48; armR.rotation.z = -0.18;
-  // head + messy hair cap
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), skin);
-  head.position.y = 2.1;
-  var hair = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), hairM);
-  hair.position.set(0, 2.18, -0.04);
-  hair.scale.set(1, 0.82, 1);
-  // baseball bat (kept from combat)
-  var bat = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.15, 1.5, 6), new THREE.MeshLambertMaterial({ color: 0x9c6a35 }));
-  bat.position.set(0.72, 1.35, 0.2);
+  var wrapL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 6), vestM);
+  wrapL.position.set(-0.53, 1.16, 0);
+  var wrapR = wrapL.clone(); wrapR.position.x = 0.53;
+  // head + hair: female ponytail, male short messy
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), new THREE.MeshLambertMaterial({ color: skinTone }));
+  head.position.y = 2.14;
+  var hair = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), hairM2);
+  hair.position.set(0, 2.2, -0.03);
+  hair.scale.set(1, 0.85, 1);
+  var hairParts = [hair];
+  if (female) {
+    var ponytail = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), hairM2);
+    ponytail.position.set(0, 2.06, -0.4);
+    ponytail.scale.set(1, 2.0, 1);
+    hairParts.push(ponytail);
+  } else {
+    var stubble = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6, 0, Math.PI * 2, 0, 0.5), hairM2);
+    stubble.position.set(0, 2.06, 0.04);
+    stubble.scale.set(1, 0.5, 1);
+    hairParts.push(stubble);
+  }
+  // scarf/neckwrap
+  var scarfM = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.16, 8), new THREE.MeshLambertMaterial({ color: 0x4e4638 }));
+  scarfM.position.y = 1.9;
+  // melee weapon on hand (replaces visible bat — kept as userData for swing anim)
+  var bat = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 1.2, 6), new THREE.MeshLambertMaterial({ color: 0x1e1e22 }));
+  bat.position.set(0.6, 1.3, 0.3);
   bat.rotation.z = 0.5;
-  g.add(legL, legR, shoeL, shoeR, torso, hood, tee, armL, armR, head, hair, bat);
+  g.add(legL, legR, kneeL, kneeR, bootL, bootR, torso, vest, belt, pouchL, pouchR,
+        pack, rifle, rifleStock, armL, armR, wrapL, wrapR, head);
+  hairParts.forEach(function (h) { g.add(h); });
+  g.add(scarfM, bat);
   g.userData.bat = bat;
   scene.add(g);
   return g;
 }
-var owner = makeOwner();
+var owner = makeOwner('m');
 owner.position.set(0, 0, 4);
 var ownerAngle = 0;
+// 性别切换: 按 V 换装 (V = variant)
+window.addEventListener('keydown', function (e) {
+  if (e.key.toLowerCase() !== 'v' || state.gameOver) return;
+  ownerSex = ownerSex === 'm' ? 'f' : 'm';
+  var px = owner.position.x, pz = owner.position.z, pa = ownerAngle;
+  scene.remove(owner);
+  owner = makeOwner(ownerSex);
+  owner.position.set(px, 0, pz);
+  ownerAngle = pa;
+  showBanner(ownerSex === 'f' ? '👩 女主登场！' : '👨 男主登场！', '#a0d6ff');
+});
+var ownerSex = 'm';
 
 // ---------- dog (奶油色博美 Alpha Pom: fluffy cream fur, curled tail, cyan glowing harness) ----------
 function makeDog() {
@@ -193,12 +250,18 @@ function makeDog() {
   body.scale.set(1.25, 1, 0.95);
   var rump = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), cream);
   rump.position.set(-0.42, 0.78, 0);
-  // legs (short, fluffy)
+  // legs (short, fluffy) + tan wraps + tiny boots per reference
   var legGeo = new THREE.CylinderGeometry(0.1, 0.09, 0.42, 6);
   var legFL = new THREE.Mesh(legGeo, creamDark); legFL.position.set(0.32, 0.24, 0.2);
   var legFR = legFL.clone(); legFR.position.z = -0.2;
   var legBL = legFL.clone(); legBL.position.x = -0.5;
   var legBR = legBL.clone(); legBR.position.z = -0.2;
+  var bootGeo = new THREE.BoxGeometry(0.16, 0.12, 0.16);
+  var bootM = new THREE.MeshLambertMaterial({ color: 0x4a3d2e });
+  var bootFL = new THREE.Mesh(bootGeo, bootM); bootFL.position.set(0.32, 0.08, 0.22);
+  var bootFR = bootFL.clone(); bootFR.position.z = -0.22;
+  var bootBL = bootFL.clone(); bootBL.position.x = -0.5;
+  var bootBR = bootBL.clone(); bootBR.position.z = -0.22;
   // head: sphere + tiny muzzle + ears
   var head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), cream);
   head.position.set(0.58, 1.02, 0);
@@ -209,17 +272,37 @@ function makeDog() {
   var earGeo = new THREE.ConeGeometry(0.1, 0.22, 5);
   var earL = new THREE.Mesh(earGeo, creamDark); earL.position.set(0.5, 1.34, 0.16);
   var earR = earL.clone(); earR.position.z = -0.16;
+  // combat goggles pushed up on the head (per reference)
+  var goggleBand = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.045, 6, 14), new THREE.MeshLambertMaterial({ color: 0x3a332a }));
+  goggleBand.position.set(0.56, 1.18, 0);
+  goggleBand.rotation.y = Math.PI / 2;
+  goggleBand.rotation.x = 0.15;
+  var lensGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.05, 10);
+  var lensL = new THREE.Mesh(lensGeo, new THREE.MeshLambertMaterial({ color: 0x6fa8c9 }));
+  lensL.position.set(0.56, 1.2, 0.17); lensL.rotation.x = Math.PI / 2;
+  var lensR = lensL.clone(); lensR.position.z = -0.17;
   // signature curled pom tail over the back
   var tail = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.09, 6, 12, Math.PI * 1.4), cream);
   tail.position.set(-0.78, 1.06, 0);
   tail.rotation.y = Math.PI / 2;
   tail.rotation.x = 0.3;
-  // cyan glowing harness across the chest
-  var harness = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 6, 14, Math.PI), new THREE.MeshLambertMaterial({ color: 0x35e0d0, emissive: 0x18b0a2 }));
+  // tactical saddle harness: chest strap + side pouch + radio antenna
+  var harness = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 6, 14, Math.PI), new THREE.MeshLambertMaterial({ color: 0x5a5140 }));
   harness.position.set(0.1, 0.82, 0);
   harness.rotation.y = Math.PI / 2;
   harness.rotation.z = -Math.PI / 2;
-  g.add(body, rump, legFL, legFR, legBL, legBR, head, muzzle, nose, earL, earR, tail, harness);
+  var pouch = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.3), new THREE.MeshLambertMaterial({ color: 0x5a5140 }));
+  pouch.position.set(-0.3, 0.85, 0);
+  var radio = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.06), new THREE.MeshLambertMaterial({ color: 0x2e3238 }));
+  radio.position.set(-0.3, 1.02, -0.12);
+  var antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 4), new THREE.MeshLambertMaterial({ color: 0x111114 }));
+  antenna.position.set(-0.3, 1.24, -0.12);
+  // dog tags
+  var tag = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.02, 8), new THREE.MeshLambertMaterial({ color: 0xb8b8c0 }));
+  tag.position.set(0.32, 0.72, 0.38); tag.rotation.x = Math.PI / 2;
+  g.add(body, rump, legFL, legFR, legBL, legBR, bootFL, bootFR, bootBL, bootBR,
+        head, muzzle, nose, earL, earR, goggleBand, lensL, lensR, tail,
+        harness, pouch, radio, antenna, tag);
   g.userData.tail = tail;
   scene.add(g);
   return g;
@@ -230,36 +313,61 @@ var dogAngle = 0;
 // ---------- orange cat (Degen Cat · 混沌刺客): joins after camp rescue ----------
 function makeCat() {
   var g = new THREE.Group();
-  var orange = new THREE.MeshLambertMaterial({ color: 0xe8963c });
-  var orangeDark = new THREE.MeshLambertMaterial({ color: 0xc97e2a });
-  var body = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), orange);
+  var white = new THREE.MeshLambertMaterial({ color: 0xf2efe6 });     // 白色波斯长毛
+  var whiteDark = new THREE.MeshLambertMaterial({ color: 0xded8c8 });
+  var strapM = new THREE.MeshLambertMaterial({ color: 0x5a5140 });    // 军绿胸带
+  // fluffy long-fur body (flat Persian silhouette)
+  var body = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), white);
   body.position.y = 0.62;
-  body.scale.set(1.35, 1, 0.9);
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), orange);
-  head.position.set(0.52, 0.92, 0);
-  var muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), orangeDark);
-  muzzle.position.set(0.76, 0.85, 0);
-  var nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), new THREE.MeshLambertMaterial({ color: 0x8a4a3a }));
-  nose.position.set(0.84, 0.87, 0);
-  // pointed cat ears (triangles)
-  var earGeo = new THREE.ConeGeometry(0.09, 0.2, 4);
-  var earL = new THREE.Mesh(earGeo, orangeDark); earL.position.set(0.44, 1.16, 0.12);
+  body.scale.set(1.4, 1, 0.92);
+  var chestFur = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), whiteDark);
+  chestFur.position.set(0.3, 0.5, 0);
+  chestFur.scale.set(1, 0.8, 0.9);
+  // flat face head
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), white);
+  head.position.set(0.52, 0.94, 0);
+  var muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), whiteDark);
+  muzzle.position.set(0.78, 0.86, 0);
+  var nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 4), new THREE.MeshLambertMaterial({ color: 0xc99a8a }));
+  nose.position.set(0.85, 0.88, 0);
+  // small round Persian ears
+  var earGeo = new THREE.ConeGeometry(0.08, 0.14, 5);
+  var earL = new THREE.Mesh(earGeo, whiteDark); earL.position.set(0.42, 1.18, 0.12);
   var earR = earL.clone(); earR.position.z = -0.12;
-  // straight-up cat tail
-  var tail = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.7, 6), orange);
-  tail.position.set(-0.62, 0.95, 0);
-  tail.rotation.z = 0.9;
-  // tiny assassin scarf (暗红刺客围巾)
-  var scarf = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 6, 12), new THREE.MeshLambertMaterial({ color: 0x8a2b2b }));
-  scarf.position.set(0.4, 0.68, 0);
-  scarf.rotation.y = Math.PI / 2;
-  // legs
-  var legGeo = new THREE.CylinderGeometry(0.07, 0.06, 0.34, 5);
-  var legFL = new THREE.Mesh(legGeo, orangeDark); legFL.position.set(0.28, 0.18, 0.14);
+  // aviator flight goggles up on the forehead (per reference)
+  var goggleBand = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.04, 6, 14), new THREE.MeshLambertMaterial({ color: 0x3a332a }));
+  goggleBand.position.set(0.5, 1.1, 0);
+  goggleBand.rotation.y = Math.PI / 2;
+  goggleBand.rotation.x = 0.12;
+  var lensGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.04, 10);
+  var lensL = new THREE.Mesh(lensGeo, new THREE.MeshLambertMaterial({ color: 0x7a6a45 }));
+  lensL.position.set(0.5, 1.12, 0.15); lensL.rotation.x = Math.PI / 2;
+  var lensR = lensL.clone(); lensR.position.z = -0.15;
+  // plume tail up and out
+  var tail = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.75, 6), white);
+  tail.position.set(-0.6, 1.0, 0);
+  tail.rotation.z = 1.0;
+  // tactical harness: chest plate + radio + pouch
+  var harness = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.055, 6, 14, Math.PI), strapM);
+  harness.position.set(0.08, 0.72, 0);
+  harness.rotation.y = Math.PI / 2;
+  harness.rotation.z = -Math.PI / 2;
+  var chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.2, 0.3), strapM);
+  chestPlate.position.set(0.2, 0.68, 0);
+  var radio = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.15, 0.05), new THREE.MeshLambertMaterial({ color: 0x2e3238 }));
+  radio.position.set(0.2, 0.9, -0.14);
+  var antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 4), new THREE.MeshLambertMaterial({ color: 0x111114 }));
+  antenna.position.set(0.2, 1.12, -0.14);
+  // bandaged foreleg (per reference)
+  var legGeo = new THREE.CylinderGeometry(0.07, 0.06, 0.32, 5);
+  var legFL = new THREE.Mesh(legGeo, whiteDark); legFL.position.set(0.28, 0.18, 0.14);
   var legFR = legFL.clone(); legFR.position.z = -0.14;
   var legBL = legFL.clone(); legBL.position.x = -0.36;
   var legBR = legBL.clone(); legBR.position.z = -0.14;
-  g.add(body, head, muzzle, nose, earL, earR, tail, scarf, legFL, legFR, legBL, legBR);
+  var wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 6), new THREE.MeshLambertMaterial({ color: 0xd8d2c4 }));
+  wrap.position.set(0.28, 0.3, 0.14);
+  g.add(body, chestFur, head, muzzle, nose, earL, earR, goggleBand, lensL, lensR,
+        tail, harness, chestPlate, radio, antenna, legFL, legFR, legBL, legBR, wrap);
   g.userData.tail = tail;
   g.visible = false; // hidden until camp rescue
   scene.add(g);
