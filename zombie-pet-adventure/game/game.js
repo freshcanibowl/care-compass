@@ -8,6 +8,8 @@ var canvas = document.getElementById('c');
 var renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 } catch (e) {
   document.getElementById('webglfail').style.display = 'flex';
   return;
@@ -40,15 +42,41 @@ state = freshState();
 // ---------- lights & sky ----------
 var hemi = new THREE.HemisphereLight(0xbfe3ff, 0x8a9a5b, 0.9);
 scene.add(hemi);
-var sun = new THREE.DirectionalLight(0xfff2cc, 1.0);
+var sun = new THREE.DirectionalLight(0xfff2cc, 1.1);
 sun.position.set(20, 40, 10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -40; sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40; sun.shadow.camera.bottom = -40;
 scene.add(sun);
+// cool cyan rim/back fill to sharpen silhouettes against the ground
+var rim = new THREE.DirectionalLight(0x67e8f9, 0.45);
+rim.position.set(-14, 12, -18);
+scene.add(rim);
 scene.fog = new THREE.Fog(0xbfe3ff, 60, 160);
 
 // ---------- ground & world ----------
+// procedural wasteland ground texture: dark grass w/ subtle grid + worn patches
+var gc = document.createElement('canvas'); gc.width = 256; gc.height = 256;
+var gx = gc.getContext('2d');
+gx.fillStyle = '#5e7a44'; gx.fillRect(0, 0, 256, 256);
+gx.strokeStyle = 'rgba(30,41,59,0.25)'; gx.lineWidth = 1;
+for (var gy = 0; gy < 256; gy += 32) {
+  gx.beginPath(); gx.moveTo(0, gy); gx.lineTo(256, gy); gx.stroke();
+  gx.beginPath(); gx.moveTo(gy, 0); gx.lineTo(gy, 256); gx.stroke();
+}
+for (var gi = 0; gi < 90; gi++) {
+  gx.fillStyle = 'rgba(25,32,20,' + (Math.random() * 0.18 + 0.05) + ')';
+  gx.beginPath();
+  gx.arc(Math.random() * 256, Math.random() * 256, Math.random() * 14 + 4, 0, Math.PI * 2);
+  gx.fill();
+}
+var groundTex = new THREE.CanvasTexture(gc);
+groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
+groundTex.repeat.set(24, 24);
 var ground = new THREE.Mesh(
   new THREE.PlaneGeometry(240, 240, 1, 1),
-  new THREE.MeshLambertMaterial({ color: 0x7aa85c })
+  new THREE.MeshLambertMaterial({ map: groundTex, color: 0x8ba36b })
 );
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
@@ -136,6 +164,19 @@ heliH.visible = false;
 scene.add(heliH);
 
 // ---------- owner (蓝卫衣程序员男主: messy dark hair, blue hoodie, black tee, dark jeans, sneakers) ----------
+
+// ---------- faction base rings (敌我 0.1 秒识别) ----------
+function makeRing(radius, color, opacity) {
+  var ring = new THREE.Mesh(
+    new THREE.RingGeometry(radius * 0.75, radius, 28),
+    new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide, transparent: true, opacity: opacity || 0.75 })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  scene.add(ring);
+  return ring;
+}
+
 // ---------- owner (末日战术装男主/女主, 按三视图: 战术背心+背包+背枪+护膝军靴) ----------
 function makeOwner(sex) {
   var g = new THREE.Group();
@@ -225,6 +266,7 @@ function makeOwner(sex) {
 }
 var owner = makeOwner('m');
 owner.position.set(0, 0, 4);
+var ownerRing = makeRing(0.9, 0x38bdf8, 0.8);
 var ownerAngle = 0;
 // 性别切换: 按 V 换装 (V = variant)
 window.addEventListener('keydown', function (e) {
@@ -309,6 +351,7 @@ function makeDog() {
 }
 var dog = makeDog();
 var dogAngle = 0;
+var dogRing = makeRing(0.7, 0x22d3ee, 0.7);
 
 // ---------- orange cat (Degen Cat · 混沌刺客): joins after camp rescue ----------
 function makeCat() {
@@ -376,6 +419,8 @@ function makeCat() {
 var cat = makeCat();
 var catAngle = 0;
 var catState = { active: false }; // joins the team after camp rescue
+var catRing = makeRing(0.6, 0xf97316, 0.7);
+catRing.visible = false;
 
 // floating marker above the dog's current fetch target
 var dogMarker = new THREE.Mesh(
@@ -632,7 +677,17 @@ function makeZombie() {
   shoeL.position.set(-0.17, 0.08, 0.05);
   var shoeR = shoeL.clone(); shoeR.position.x = 0.17;
   // tier accessories (toggled on spawn)
-  // tier 2: cyber punk girl — purple leather jacket accent + mohawk
+  // tier 2: Gas 爆破兵 — 圆滚黄色防化服体型 + 背后发光橙红燃气罐 (silhouette coding)
+  var hazmatM = new THREE.MeshLambertMaterial({ color: 0xd6a516 });
+  var hazmatBelly = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), hazmatM);
+  hazmatBelly.position.set(0, 1.15, 0);
+  hazmatBelly.scale.set(1, 1.1, 0.95);
+  var tankM = new THREE.MeshLambertMaterial({ color: 0xf97316 });
+  var tankGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.7, 8);
+  var tankL = new THREE.Mesh(tankGeo, tankM);
+  tankL.position.set(-0.24, 1.5, -0.42);
+  var tankR = tankL.clone(); tankR.position.x = 0.24;
+  // purple accents kept for identity
   var purpleM = new THREE.MeshLambertMaterial({ color: 0x9a4adf });
   var mohawk = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.34), purpleM);
   mohawk.position.set(0, 2.48, -0.05);
@@ -654,7 +709,15 @@ function makeZombie() {
   scytheBlade.rotation.z = 0.9;
   g.add(body, shirt, tie, head, hair, armL, armR, handL, handR, dripL, dripR, legL, legR, shoeL, shoeR,
         mohawk, jacketStripe, cape, capeTrim, scytheHandle, scytheBlade);
-  g.userData.tier2Parts = [mohawk, jacketStripe];
+  var zRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.55, 0.72, 24),
+    new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+  );
+  zRing.rotation.x = -Math.PI / 2;
+  zRing.position.y = 0.06;
+  g.add(zRing);
+  g.userData.zRing = zRing;
+  g.userData.tier2Parts = [mohawk, jacketStripe, hazmatBelly, tankL, tankR];
   g.userData.tier3Parts = [cape, capeTrim, scytheHandle, scytheBlade];
   g.visible = false;
   scene.add(g);
@@ -1014,6 +1077,16 @@ function step(dt) {
   owner.rotation.y = ownerAngle;
   owner.position.y = Math.abs(Math.sin(elapsed * 10)) * 0.12 * (mv.lengthSq() > 0 ? 1 : 0);
   attackCd = Math.max(0, attackCd - dt);
+  ownerRing.position.set(owner.position.x, 0.06, owner.position.z);
+  dogRing.position.set(dog.position.x, 0.06, dog.position.z);
+  catRing.visible = catState.active;
+  if (catState.active) catRing.position.set(cat.position.x, 0.06, cat.position.z);
+  zombiePool.forEach(function (z) {
+    if (!z.active) return;
+    var pulse = 1 + Math.sin(elapsed * 5 + z.wob) * 0.12;
+    z.group.userData.zRing.scale.set(pulse * (1 + (z.tier - 1) * 0.3), pulse * (1 + (z.tier - 1) * 0.3), 1);
+    z.group.userData.zRing.position.set(0, 0.06 / z.group.scale.x, 0);
+  });
   stepDog(dt);
   stepWalls(dt);
   stepPhase(dt);
