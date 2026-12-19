@@ -592,25 +592,73 @@ var ZOMBIE_TIERS = {
 };
 function makeZombie() {
   var g = new THREE.Group();
-  var mat = new THREE.MeshLambertMaterial({ color: 0x6fae4e });
-  var body = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.55, 1.6, 7), mat);
+  // tier 1 base: 末日社畜丧尸 (破西装+领带, 绿色粘液手, per reference)
+  var suitM = new THREE.MeshLambertMaterial({ color: 0x3a4148 });     // torn navy suit
+  var shirtM = new THREE.MeshLambertMaterial({ color: 0xd8d8d0 });    // white shirt
+  var tieM = new THREE.MeshLambertMaterial({ color: 0x2e5e3a });      // green-tinted tie
+  var skinM = new THREE.MeshLambertMaterial({ color: 0xa8b8a0 });     // sickly green-grey skin
+  var dripM = new THREE.MeshLambertMaterial({ color: 0x7ee84a });     // glowing green drip
+  var body = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.5, 1.55, 7), suitM);
   body.position.y = 1.1;
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), mat);
-  head.position.y = 2.15;
-  var armL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.0, 0.25), mat);
-  armL.position.set(-0.55, 1.5, 0.3); armL.rotation.x = -1.2;
-  var armR = armL.clone(); armR.position.x = 0.55;
+  var shirt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.5, 6), shirtM);
+  shirt.position.set(0, 1.55, 0.22);
+  var tie = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.04), tieM);
+  tie.position.set(0, 1.5, 0.33);
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 9, 7), skinM);
+  head.position.y = 2.12;
+  var hairM = new THREE.MeshLambertMaterial({ color: 0x1a1410 });
+  var hair = new THREE.Mesh(new THREE.SphereGeometry(0.37, 9, 7), hairM);
+  hair.position.set(0, 2.2, -0.05);
+  hair.scale.set(1, 0.75, 1);
+  // arms with drippy green hands (per reference: glowing fingertips)
+  var armL = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.85, 6), suitM);
+  armL.position.set(-0.52, 1.5, 0.25); armL.rotation.x = -1.1;
+  var armR = armL.clone(); armR.position.x = 0.52;
+  var handGeo = new THREE.SphereGeometry(0.1, 6, 5);
+  var handL = new THREE.Mesh(handGeo, dripM);
+  handL.position.set(-0.52, 1.02, 0.55);
+  var handR = handL.clone(); handR.position.x = 0.52;
+  // drip strands hanging from hands
+  var dripGeo = new THREE.CylinderGeometry(0.025, 0.012, 0.3, 4);
+  var dripL = new THREE.Mesh(dripGeo, dripM);
+  dripL.position.set(-0.52, 0.85, 0.6);
+  var dripR = dripL.clone(); dripR.position.x = 0.52;
+  // legs
+  var legL = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.75, 6), suitM);
+  legL.position.set(-0.17, 0.5, 0);
+  var legR = legL.clone(); legR.position.x = 0.17;
+  var shoeM = new THREE.MeshLambertMaterial({ color: 0x191919 });
+  var shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.32), shoeM);
+  shoeL.position.set(-0.17, 0.08, 0.05);
+  var shoeR = shoeL.clone(); shoeR.position.x = 0.17;
   // tier accessories (toggled on spawn)
-  var gasmask = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshLambertMaterial({ color: 0x3a3a3a }));
-  gasmask.position.set(0, 2.12, 0.28);
-  var scythe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.8, 0.1), new THREE.MeshLambertMaterial({ color: 0x22222a }));
-  scythe.position.set(0.8, 1.6, 0.1); scythe.rotation.z = 0.35;
-  g.add(body, head, armL, armR, gasmask, scythe);
-  g.userData.gasmask = gasmask;
-  g.userData.scythe = scythe;
+  // tier 2: cyber punk girl — purple leather jacket accent + mohawk
+  var purpleM = new THREE.MeshLambertMaterial({ color: 0x9a4adf });
+  var mohawk = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.3, 0.34), purpleM);
+  mohawk.position.set(0, 2.48, -0.05);
+  var jacketStripe = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.04), purpleM);
+  jacketStripe.position.set(0, 1.62, 0.38);
+  // tier 3: cyber reaper — skull face + tattered cape + glowing red scythe (replaces old scythe)
+  var skullM = new THREE.MeshLambertMaterial({ color: 0xe8e2d4 });
+  var capeM = new THREE.MeshLambertMaterial({ color: 0x2a1e28, side: THREE.DoubleSide });
+  var cape = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.7, 8, 1, true), capeM);
+  cape.position.set(0, 1.5, -0.25);
+  var capeTrim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.035, 5, 14, Math.PI), new THREE.MeshLambertMaterial({ color: 0xd02a3a }));
+  capeTrim.position.set(0, 1.9, -0.3);
+  capeTrim.rotation.z = Math.PI;
+  var scytheHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.0, 5), new THREE.MeshLambertMaterial({ color: 0x1a1a1e }));
+  scytheHandle.position.set(0.85, 1.5, 0.12);
+  scytheHandle.rotation.z = 0.3;
+  var scytheBlade = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 5, 12, Math.PI * 0.8), new THREE.MeshLambertMaterial({ color: 0xe8333f }));
+  scytheBlade.position.set(1.12, 2.35, 0.12);
+  scytheBlade.rotation.z = 0.9;
+  g.add(body, shirt, tie, head, hair, armL, armR, handL, handR, dripL, dripR, legL, legR, shoeL, shoeR,
+        mohawk, jacketStripe, cape, capeTrim, scytheHandle, scytheBlade);
+  g.userData.tier2Parts = [mohawk, jacketStripe];
+  g.userData.tier3Parts = [cape, capeTrim, scytheHandle, scytheBlade];
   g.visible = false;
   scene.add(g);
-  return { group: g, mat: mat, hp: 0, active: false, target: null, speed: 2.2, wob: Math.random() * 10, attackCd: 0, tier: 1, maxScale: 1 };
+  return { group: g, mat: suitM, hp: 0, active: false, target: null, speed: 2.2, wob: Math.random() * 10, attackCd: 0, tier: 1, maxScale: 1 };
 }
 var zombiePool = [];
 for (var zi = 0; zi < ZOMBIE_MAX; zi++) zombiePool.push(makeZombie());
@@ -637,8 +685,8 @@ function spawnWave(night) {
     z.speed = T.speed;
     z.mat.color.setHex(T.color);
     z.group.scale.setScalar(T.scale);
-    z.group.userData.gasmask.visible = (tier >= 2);
-    z.group.userData.scythe.visible = (tier === 3);
+    z.group.userData.tier2Parts.forEach(function (m) { m.visible = (tier === 2); });
+    z.group.userData.tier3Parts.forEach(function (m) { m.visible = (tier === 3); });
     if (tier === 3) showBanner('☠️ 死神领主现身！', '#d0a0ff');
     z.target = null;
     spawned++;
